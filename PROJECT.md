@@ -1,6 +1,6 @@
-# whmcs (DCXV WHMCS server module)
+# whmcs-dcxv (DCXV WHMCS server module)
 
-WHMCS provisioning module so hosters resell DCXV cloud VPS (`server.id_type = 7`) from their own DCXV account. Plain PHP 7.4+ (lint-clean on 7.2 and 8.4), curl, no Composer. `README.md` is the user doc and the future Marketplace text. MVP status: tested against mocks only, never run inside a real WHMCS or against the live API.
+WHMCS provisioning module so hosters resell DCXV cloud VPS (`server.id_type = 7`) from their own DCXV account. Plain PHP 7.4+ (lint-clean on 7.2 and 8.4), curl, no Composer. Own repo (github.com/dcxv-com/whmcs-dcxv, MIT; split from the xvbill monorepo 2026-12-05, history kept), checked out at xvbill/whmcs-dcxv. `README.md` is the user doc and the future Marketplace text. MVP status: tested against mocks only, never run inside a real WHMCS or against the live API.
 
 ## Layout
 
@@ -13,10 +13,9 @@ WHMCS provisioning module so hosters resell DCXV cloud VPS (`server.id_type = 7`
 ## Tests
 
 ```
-cd whmcs
 docker run --rm -v "$PWD":/app -w /app php:8.4-cli sh -c 'for f in $(find . -name "*.php"); do php -l $f; done; php tests/run.php'
 ```
-Same with `php:7.2-cli` (no 7.4 image local; 7.2 is the stricter syntax check). 84 cases (one runs a child PHP with a `WHMCS\Config\Setting` stub). Schema: `bun whmcs/tests/schema.js` from the repo root.
+Same with `php:7.2-cli` (7.2 is the stricter syntax check). 90 cases (one runs a child PHP with a `WHMCS\Config\Setting` stub). Schema: `bun tests/schema.js` (api-my checkout at `$DCXV_API_MY` or `../api-my`; skips without it, so CI skips it). CI (`.github/workflows/ci.yml`): lint + tests in `php:7.2-cli` / `7.4` / `8.1` / `8.4` containers. Release (`release.yml`): on a published GitHub Release, tests, then `dcxv-whmcs-<tag>.zip` (`modules/`, README, LICENSE) attached to the release; tag = `vX.Y.Z`.
 
 ## API contract (api-my; query strings copied from cli/src/queries.js, trimmed)
 

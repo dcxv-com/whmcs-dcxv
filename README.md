@@ -6,7 +6,7 @@ Requirements: WHMCS 8 or newer with PHP 7.4 or newer and curl (WHMCS 7.x stops a
 
 ## Install
 
-1. Copy `modules/servers/dcxv/` into your WHMCS root, so the file sits at `<whmcs>/modules/servers/dcxv/dcxv.php`.
+1. Download `dcxv-whmcs-<version>.zip` from the [latest release](https://github.com/dcxv-com/whmcs-dcxv/releases/latest) and unpack it into your WHMCS root, so the file sits at `<whmcs>/modules/servers/dcxv/dcxv.php`.
 2. Open https://dcxv.com/my/api and create a key with the scopes **read**, **write** and **billing**. Add your WHMCS server's IP to the key's IP list (recommended).
 3. In WHMCS, go to **System Settings > Servers > Add New Server**:
    - Module: **DCXV Cloud VPS**
@@ -90,3 +90,11 @@ The admin services tab shows the DCXV server id, power state, job progress, lock
 - **Not included**: Kubernetes presets, snapshots, backup restore, ISO mounting, extra disks, root password reset, server sync / import of existing DCXV servers, usage metrics, and reseller sub-accounts.
 - If a server was already removed on DCXV, Terminate fails until you clear **DCXV Server ID** and **DCXV Link** by hand. If Terminate gets no answer to the removal, it says "outcome unknown, check DCXV" and what DCXV shows now. Terminate of a service that never got a server or an order succeeds.
 - If Create fails after it saved the server id, the error says "already provisioned: mark the service Active": set the service Active in WHMCS, do not run Create again.
+
+## Support
+
+Questions and bugs: [GitHub issues](https://github.com/dcxv-com/whmcs-dcxv/issues) or https://dcxv.com/support.
+
+## License
+
+MIT, see [LICENSE](LICENSE).

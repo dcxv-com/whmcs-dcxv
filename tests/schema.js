@@ -1,9 +1,9 @@
 // Validates every query of lib/api.php and the input shapes the module sends against api-my's schema (read-only, offline).
-// Run from the repo: bun whmcs/tests/schema.js  (needs api-my/node_modules; skips without them)
+// Run: bun tests/schema.js  (needs an api-my checkout with node_modules at $DCXV_API_MY or ../api-my; skips without it)
 import { readFileSync, readdirSync, existsSync } from 'fs'
 import { join } from 'path'
 
-const api = join(import.meta.dir, '../../api-my')
+const api = process.env.DCXV_API_MY || join(import.meta.dir, '../../api-my')
 const gqlPath = join(api, 'node_modules/graphql')
 if (!existsSync(gqlPath)) {
   console.log('skip: api-my/node_modules/graphql not installed')

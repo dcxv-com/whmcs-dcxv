@@ -1,5 +1,5 @@
 <?php
-// Plain-PHP tests: WHMCS functions stubbed, the HTTP layer mocked. Run: see whmcs/PROJECT.md.
+// Plain-PHP tests: WHMCS functions stubbed, the HTTP layer mocked. Run: see PROJECT.md.
 
 define('DCXV_TEST', true);
 require __DIR__ . '/../modules/servers/dcxv/dcxv.php';

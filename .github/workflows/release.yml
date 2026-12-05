@@ -1,0 +1,34 @@
+name: Release zip
+
+# On a published GitHub Release (tag vX.Y.Z): tests, then dcxv-whmcs-<tag>.zip attached to the release.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    container: php:8.4-cli
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - run: find . -name '*.php' -not -path './.git/*' -print0 | xargs -0 -n1 php -l
+      - run: php tests/run.php
+
+  zip:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # upload the release asset
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - name: Build and attach
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          case "$TAG" in v[0-9]*.[0-9]*.[0-9]*) ;; *) echo "tag must be vX.Y.Z: $TAG" >&2; exit 1 ;; esac
+          zip -r "dcxv-whmcs-$TAG.zip" modules README.md LICENSE
+          gh release upload "$TAG" "dcxv-whmcs-$TAG.zip" --clobber
