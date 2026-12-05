@@ -132,14 +132,14 @@ function dcxv_CreateAccount(array $params)
         // two Creates of one service at once (a duplicate callback, auto-setup + a manual press) must not both order
         // named locks are server-wide: the database name keeps two WHMCS installs on one MySQL apart
         $lock = ':dcxv-create-' . (int) $params['serviceid'];
-        $got = Capsule::select('SELECT GET_LOCK(CONCAT(DATABASE(), ?), 0) l', [$lock]);
+        $got = Capsule::select('SELECT GET_LOCK(MD5(CONCAT(DATABASE(), ?)), 0) l', [$lock]);
         if (empty($got[0]->l)) {
             throw new DcxvError('Another Create of this service is running: wait for it, then check the service');
         }
         try {
             return dcxv_create($params);
         } finally {
-            Capsule::select('SELECT RELEASE_LOCK(CONCAT(DATABASE(), ?)) l', [$lock]);
+            Capsule::select('SELECT RELEASE_LOCK(MD5(CONCAT(DATABASE(), ?))) l', [$lock]);
         }
     });
 }
@@ -232,15 +232,23 @@ function dcxv_create(array $params)
         // placed but not paid: remove it (a never-paid order is outside the minimum term) rather than leave it waiting at DCXV;
         // read it again first: a top-up meanwhile (or a reused key's older order) may have paid it
         $removed = false;
+        $now = null;
         try {
             $now = dcxv_product($params, $id);
-            if (!dcxv_unpaid(isset($now['next_pay']) ? $now['next_pay'] : '')) {
-                return dcxv_create_save($params, $id, $now);
-            }
-            $rem = dcxv_gql($params, 'productRem', DCXV_M_REM, ['id' => $id]);
-            $removed = isset($rem['productRem']) && $rem['productRem'] === true;
         } catch (DcxvError $e) {
-            $removed = false;
+            // unknown state: remove nothing, keep the id
+        }
+        // paid meanwhile: a failure while saving it must surface as is, never as "unpaid, terminate"
+        if ($now !== null && !dcxv_unpaid(isset($now['next_pay']) ? $now['next_pay'] : '')) {
+            return dcxv_create_save($params, $id, $now);
+        }
+        if ($now !== null) {
+            try {
+                $rem = dcxv_gql($params, 'productRem', DCXV_M_REM, ['id' => $id]);
+                $removed = isset($rem['productRem']) && $rem['productRem'] === true;
+            } catch (DcxvError $e) {
+                $removed = false;
+            }
         }
         if ($removed) {
             dcxv_clear_key($params);
@@ -467,6 +475,7 @@ function dcxv_aRelink(array $params)
             throw new DcxvError('DCXV server ' . $id . ' already belongs to WHMCS service ' . $holder);
         }
         dcxv_prop_save($params, [DCXV_FIELD_ID => $id, DCXV_FIELD_LINK => dcxv_link_sig($params, $id)]);
+        dcxv_admin_only($params);
         return 'success';
     });
 }

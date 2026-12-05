@@ -936,13 +936,13 @@ t('M1: re-lock answering null (production) after a lost removal, productId null 
 
 t('H1: Create runs under a per-service named lock, released after; a held lock refuses with no call', function () {
     eq('success', dcxv_CreateAccount(params()));
-    eq(['SELECT GET_LOCK(CONCAT(DATABASE(), ?), 0) l', [':dcxv-create-77']], $GLOBALS['SQL'][0]);
-    eq(['SELECT RELEASE_LOCK(CONCAT(DATABASE(), ?)) l', [':dcxv-create-77']], end($GLOBALS['SQL']));
+    eq(['SELECT GET_LOCK(MD5(CONCAT(DATABASE(), ?)), 0) l', [':dcxv-create-77']], $GLOBALS['SQL'][0]);
+    eq(['SELECT RELEASE_LOCK(MD5(CONCAT(DATABASE(), ?))) l', [':dcxv-create-77']], end($GLOBALS['SQL']));
     // released on an error too
     reset_api(['productOrder' => ['data' => ['productOrder' => null]]]);
     $GLOBALS['SQL'] = [];
     dcxv_CreateAccount(params());
-    eq('SELECT RELEASE_LOCK(CONCAT(DATABASE(), ?)) l', end($GLOBALS['SQL'])[0]);
+    eq('SELECT RELEASE_LOCK(MD5(CONCAT(DATABASE(), ?))) l', end($GLOBALS['SQL'])[0]);
     reset_api();
     $GLOBALS['SQL'] = [];
     $GLOBALS['LOCKS'][':dcxv-create-77'] = true;
@@ -1328,6 +1328,52 @@ t('L3: a failure after the id is saved says already provisioned, mark Active', f
     unset($GLOBALS['UPDATE_FAIL']);
     has('DCXV server 5001 is ordered and saved, already provisioned: mark the service Active', $r);
     eq('5001', $p['model']->serviceProperties->data[DCXV_FIELD_ID]);
+});
+
+t('pre-publish M1: paid on the re-read, then a save failure says mark Active, never unpaid / terminate', function () {
+    reset_api([
+        'productOrder' => ['data' => ['productOrder' => ['id' => 5002, 'err' => null, 'next_pay' => '0000-00-00']]],
+        'productId' => ['data' => ['productId' => ['id' => 5002, 'next_pay' => '2027-01-05', 'ip' => '1.2.3.4']]],
+    ]);
+    $p = params();
+    $GLOBALS['UPDATE_FAIL'] = function () {
+        return in_array('productOrder', ops(), true);
+    };
+    $r = dcxv_CreateAccount($p);
+    unset($GLOBALS['UPDATE_FAIL']);
+    has('DCXV server 5002 is ordered and saved, already provisioned: mark the service Active', $r);
+    eq(false, strpos($r, 'unpaid') !== false);
+    eq(false, in_array('productRem', ops(), true));
+});
+
+t('pre-publish M1: a failed re-read removes nothing and keeps the id', function () {
+    reset_api([
+        'productOrder' => ['data' => ['productOrder' => ['id' => 5002, 'err' => null, 'next_pay' => '0000-00-00']]],
+        'productId' => ['errors' => [['message' => 'boom']]],
+    ]);
+    $p = params();
+    has('could not be removed', dcxv_CreateAccount($p));
+    eq(false, in_array('productRem', ops(), true));
+    eq('5002', $p['model']->serviceProperties->data[DCXV_FIELD_ID]);
+});
+
+t('pre-publish: Re-link makes the module fields admin-only', function () {
+    $p = params();
+    $p['model']->serviceProperties->data[DCXV_FIELD_ID] = '6000';
+    reset_api(['productId' => ['data' => ['productId' => ['id' => 6000]]]]);
+    $GLOBALS['UPDATES'] = [];
+    eq('success', dcxv_aRelink($p));
+    list($table, , $row) = end($GLOBALS['UPDATES']);
+    eq(['tblcustomfields', ['adminonly' => 'on']], [$table, $row]);
+});
+
+t('pre-publish: a stored order key is escaped in admin errors', function () {
+    $p = params();
+    $p['model']->serviceProperties->data[DCXV_FIELD_ORDER_KEY] = '<img src=x>';
+    own_fields($p['model']->serviceProperties);
+    $r = dcxv_SuspendAccount($p);
+    has('&lt;img src=x&gt;', $r);
+    eq(false, strpos($r, '<img') !== false);
 });
 
 t('L4: the client area finds an id on another product', function () {

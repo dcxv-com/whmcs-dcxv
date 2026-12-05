@@ -85,6 +85,8 @@ The admin services tab shows the DCXV server id, power state, job progress, lock
 - **Terminate under a minimum term**: DCXV refuses the removal. For a suspended service the module has already unlocked the server (which starts the VM), so it locks it again and the error says so.
 - **Change Package** does not change the cluster, the OS or the backups. Disks can grow but cannot shrink. If one step fails, the steps before it stay applied, and the error lists them.
 - **rDNS**: IPv4 only from the client area.
+- **Reinstall OS**: the customer can pick any OS of the live DCXV catalogue, not only the one the product sells (Linux to Windows included). If you charge extra for an OS, hide the Reinstall button or watch for it.
+- **Unpaid order and a top-up at the same moment**: if the DCXV balance is topped up in the split second between Create's re-read of an unpaid order and its removal, the order can be paid and then removed. Contact DCXV support for a refund.
 - **Not included**: Kubernetes presets, snapshots, backup restore, ISO mounting, extra disks, root password reset, server sync / import of existing DCXV servers, usage metrics, and reseller sub-accounts.
 - If a server was already removed on DCXV, Terminate fails until you clear **DCXV Server ID** and **DCXV Link** by hand. If Terminate gets no answer to the removal, it says "outcome unknown, check DCXV" and what DCXV shows now. Terminate of a service that never got a server or an order succeeds.
 - If Create fails after it saved the server id, the error says "already provisioned: mark the service Active": set the service Active in WHMCS, do not run Create again.

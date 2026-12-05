@@ -393,7 +393,7 @@ function dcxv_date($v)
 function dcxv_pending_order(array $params)
 {
     $key = dcxv_field_any($params, DCXV_FIELD_ORDER_KEY);
-    return $key === '' ? '' : 'an order may exist under key ' . $key . ': run Create again to recover it, or check DCXV';
+    return $key === '' ? '' : 'an order may exist under key ' . htmlspecialchars($key) . ': run Create again to recover it, or check DCXV';
 }
 
 function dcxv_server_id(array $params)
